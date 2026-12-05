@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Космический кликер</title>
+  <!-- Обязательный скрипт Telegram Mini Apps -->
+  <script src="https://telegram.org"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      /* Используем системные цвета темы Telegram */
+      background-color: var(--tg-theme-bg-color, #18222d);
+      color: var(--tg-theme-text-color, #ffffff);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .header {
+      text-align: center;
+      width: 100%;
+    }
+
+    .player-name {
+      font-size: 16px;
+      color: var(--tg-theme-hint-color, #8e9ba8);
+      margin-bottom: 8px;
+    }
+
+    .score-box {
+      font-size: 48px;
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+
+    .per-click {
+      font-size: 14px;
+      color: var(--tg-theme-hint-color, #8e9ba8);
+      margin-top: 4px;
+    }
+
+    /* Главная кнопка-монета */
+    .tap-area {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .coin-btn {
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      border: none;
+      background: radial-gradient(circle at 30% 30%, #ffd700, #f59e0b);
+      box-shadow: 0 12px 30px rgba(245, 158, 11, 0.35), inset 0 -6px 12px rgba(0, 0, 0, 0.25);
+      font-size: 80px;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .coin-btn:active {
+      transform: scale(0.93);
+    }
+
+    /* Всплывающие цифры при клике */
+    .floating-plus {
+      position: absolute;
+      font-size: 26px;
+      font-weight: bold;
+      color: #ffd700;
+      pointer-events: none;
+      animation: floatUp 0.7s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-90px) scale(1.2); }
+    }
+
+    /* Панель улучшений */
+    .shop {
+      width: 100%;
+      max-width: 400px;
+      background-color: var(--tg-theme-secondary-bg-color, #22303f);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .upgrade-btn {
+      width: 100%;
+      padding: 14px 16px;
+      border: none;
+      border-radius: 12px;
+      background-color: var(--tg-theme-button-color, #3390ec);
+      color: var(--tg-theme-button-text-color, #ffffff);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: opacity 0.2s;
+    }
+
+    .upgrade-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="player-name" id="playerName">Игрок</div>
+    <div class="score-box" id="score">0</div>
+    <div class="per-click" id="perClickLabel">+1 за нажатие</div>
+  </div>
+
+  <div class="tap-area" id="tapArea">
+    <button class="coin-btn" id="coinBtn">🚀</button>
+  </div>
+
+  <div class="shop">
+    <button class="upgrade-btn" id="upgradeBtn" disabled>
+      <span>Усилить двигатель (+1)</span>
+      <span id="upgradeCost">15 ⭐</span>
+    </button>
+  </div>
+
+  <script>
+    // 1. Инициализация Telegram WebApp
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand(); // Разворачиваем на весь экран
+
+    // Подставляем имя пользователя из профиля Telegram
+    const user = tg.initDataUnsafe?.user;
+    if (user) {
+      document.getElementById('playerName').textContent = `Пилот: ${user.first_name}`;
+    }
+
+    // 2. Игровые переменные
+    let score = 0;
+    let power = 1;
+    let upgradeCost = 15;
+
+    const scoreEl = document.getElementById('score');
+    const perClickEl = document.getElementById('perClickLabel');
+    const upgradeBtn = document.getElementById('upgradeBtn');
+    const upgradeCostEl = document.getElementById('upgradeCost');
+    const coinBtn = document.getElementById('coinBtn');
+    const tapArea = document.getElementById('tapArea');
+
+    // 3. Загрузка сохранения из облака Telegram
+    if (tg.CloudStorage) {
+      tg.CloudStorage.getItems(['score', 'power', 'upgradeCost'], (err, values) => {
+        if (!err && values) {
+          if (values.score) score = parseInt(values.score, 10);
+          if (values.power) power = parseInt(values.power, 10);
+          if (values.upgradeCost) upgradeCost = parseInt(values.upgradeCost, 10);
+          updateUI();
+        }
+      });
+    }
+
+    // Функция сохранения прогресса
+    function saveGame() {
+      if (tg.CloudStorage) {
+        tg.CloudStorage.setItem('score', score.toString());
+        tg.CloudStorage.setItem('power', power.toString());
+        tg.CloudStorage.setItem('upgradeCost', upgradeCost.toString());
+      }
+    }
+
+    // Обновление интерфейса
+    function updateUI() {
+      scoreEl.textContent = score.toLocaleString('ru-RU');
+      perClickEl.textContent = `+${power} за нажатие`;
+      upgradeCostEl.textContent = `${upgradeCost} ⭐`;
+      upgradeBtn.disabled = score < upgradeCost;
+    }
+
+    // 4. Обработка нажатия на монету
+    coinBtn.addEventListener('pointerdown', (e) => {
+      score += power;
+      updateUI();
+      saveGame();
+
+      // Лёгкая вибрация телефона при каждом тапе
+      if (tg.HapticFeedback) {
+        tg.HapticFeedback.impactOccurred('light');
+      }
+
+      // Анимация вылетающего числа "+1"
+      const plus = document.createElement('div');
+      plus.className = 'floating-plus';
+      plus.textContent = `+${power}`;
+      
+      const rect = tapArea.getBoundingClientRect();
+      plus.style.left = `${e.clientX - rect.left - 15}px`;
+      plus.style.top = `${e.clientY - rect.top - 20}px`;
+      
+      tapArea.appendChild(plus);
+      setTimeout(() => plus.remove(), 700);
+    });
+
+    // 5. Покупка улучшения
+    upgradeBtn.addEventListener('click', () => {
+      if (score >= upgradeCost) {
+        score -= upgradeCost;
+        power += 1;
+        upgradeCost = Math.round(upgradeCost * 1.6);
+        
+        // Вибрация успешного действия
+        if (tg.HapticFeedback) {
+          tg.HapticFeedback.notificationOccurred('success');
+        }
+        
+        updateUI();
+        saveGame();
+      }
+    });
+
+    updateUI();
+  </script>
+</body>
+</html>
