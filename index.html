@@ -3,9 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Космический кликер</title>
-  <!-- Обязательный скрипт Telegram Mini Apps -->
-  <script src="https://telegram.org"></script>
+  <title>CS2 Case Opener</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -15,229 +14,530 @@
 
     body {
       margin: 0;
-      padding: 20px;
+      padding: 16px;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      /* Используем системные цвета темы Telegram */
-      background-color: var(--tg-theme-bg-color, #18222d);
-      color: var(--tg-theme-text-color, #ffffff);
+      background-color: #12161f;
+      color: #ffffff;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
       height: 100vh;
       overflow: hidden;
     }
 
-    .header {
-      text-align: center;
-      width: 100%;
-    }
-
-    .player-name {
-      font-size: 16px;
-      color: var(--tg-theme-hint-color, #8e9ba8);
-      margin-bottom: 8px;
-    }
-
-    .score-box {
-      font-size: 48px;
-      font-weight: 800;
-      letter-spacing: -1px;
-    }
-
-    .per-click {
-      font-size: 14px;
-      color: var(--tg-theme-hint-color, #8e9ba8);
-      margin-top: 4px;
-    }
-
-    /* Главная кнопка-монета */
-    .tap-area {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .coin-btn {
-      width: 200px;
-      height: 200px;
-      border-radius: 50%;
-      border: none;
-      background: radial-gradient(circle at 30% 30%, #ffd700, #f59e0b);
-      box-shadow: 0 12px 30px rgba(245, 158, 11, 0.35), inset 0 -6px 12px rgba(0, 0, 0, 0.25);
-      font-size: 80px;
-      cursor: pointer;
-      transition: transform 0.08s ease;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .coin-btn:active {
-      transform: scale(0.93);
-    }
-
-    /* Всплывающие цифры при клике */
-    .floating-plus {
-      position: absolute;
-      font-size: 26px;
-      font-weight: bold;
-      color: #ffd700;
-      pointer-events: none;
-      animation: floatUp 0.7s ease-out forwards;
-    }
-
-    @keyframes floatUp {
-      0% { opacity: 1; transform: translateY(0) scale(1); }
-      100% { opacity: 0; transform: translateY(-90px) scale(1.2); }
-    }
-
-    /* Панель улучшений */
-    .shop {
-      width: 100%;
-      max-width: 400px;
-      background-color: var(--tg-theme-secondary-bg-color, #22303f);
-      border-radius: 16px;
-      padding: 16px;
-    }
-
-    .upgrade-btn {
-      width: 100%;
-      padding: 14px 16px;
-      border: none;
-      border-radius: 12px;
-      background-color: var(--tg-theme-button-color, #3390ec);
-      color: var(--tg-theme-button-text-color, #ffffff);
-      font-size: 16px;
-      font-weight: 600;
-      cursor: pointer;
+    .top-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      transition: opacity 0.2s;
+      background: #1b2230;
+      padding: 12px 16px;
+      border-radius: 14px;
+      margin-bottom: 16px;
     }
 
-    .upgrade-btn:disabled {
-      opacity: 0.45;
+    .user-info {
+      font-size: 14px;
+      color: #9aa5b8;
+    }
+
+    .balance-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffd700;
+    }
+
+    .add-funds-btn {
+      background: #2b3548;
+      border: none;
+      color: #fff;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .roulette-wrapper {
+      position: relative;
+      width: 100%;
+      height: 130px;
+      background: #0d1017;
+      border: 2px solid #2b3548;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      margin-bottom: 16px;
+      box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.8);
+    }
+
+    .center-marker {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: #ffd700;
+      transform: translateX(-50%);
+      z-index: 10;
+      box-shadow: 0 0 10px #ffd700;
+    }
+
+    .roulette-track {
+      display: flex;
+      gap: 8px;
+      padding-left: 50%;
+      will-change: transform;
+    }
+
+    .item-card {
+      flex-shrink: 0;
+      width: 110px;
+      height: 106px;
+      background: #1b2230;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 6px;
+      border-bottom: 5px solid #4b69ff;
+      position: relative;
+    }
+
+    .item-emoji {
+      font-size: 38px;
+      margin-top: 4px;
+    }
+
+    .item-name {
+      font-size: 11px;
+      text-align: center;
+      font-weight: 600;
+      line-height: 1.2;
+      color: #e2e8f0;
+    }
+
+    .item-price {
+      font-size: 10px;
+      color: #9aa5b8;
+    }
+
+    .open-btn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
+      margin-bottom: 16px;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+
+    .open-btn:active {
+      transform: scale(0.97);
+    }
+
+    .open-btn:disabled {
+      opacity: 0.5;
       cursor: not-allowed;
+    }
+
+    .inventory-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 14px;
+      color: #9aa5b8;
+    }
+
+    .sell-all-btn {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #38bdf8;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .inventory-grid {
+      flex: 1;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      align-content: start;
+      padding-bottom: 10px;
+    }
+
+    .inv-item {
+      background: #1b2230;
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      border-bottom: 4px solid #4b69ff;
+      cursor: pointer;
+    }
+
+    .inv-item:active {
+      transform: scale(0.95);
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-card {
+      background: #1b2230;
+      border-radius: 20px;
+      padding: 24px;
+      width: 100%;
+      max-width: 320px;
+      text-align: center;
+      border-top: 6px solid #ffd700;
+      animation: popIn 0.25s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.85); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-emoji {
+      font-size: 64px;
+      margin: 12px 0;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .modal-rarity {
+      font-size: 13px;
+      margin-bottom: 20px;
+      font-weight: 600;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .modal-btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .btn-keep {
+      background: #334155;
+      color: #fff;
+    }
+
+    .btn-sell {
+      background: #10b981;
+      color: #fff;
     }
   </style>
 </head>
 <body>
 
-  <div class="header">
-    <div class="player-name" id="playerName">Игрок</div>
-    <div class="score-box" id="score">0</div>
-    <div class="per-click" id="perClickLabel">+1 за нажатие</div>
+  <div class="top-bar">
+    <div class="user-info" id="playerName">Боец</div>
+    <div class="balance-box">
+      <span id="balance">500</span> <span>$</span>
+      <button class="add-funds-btn" id="freeMoneyBtn">+200$</button>
+    </div>
   </div>
 
-  <div class="tap-area" id="tapArea">
-    <button class="coin-btn" id="coinBtn">🚀</button>
+  <div class="roulette-wrapper">
+    <div class="center-marker"></div>
+    <div class="roulette-track" id="track"></div>
   </div>
 
-  <div class="shop">
-    <button class="upgrade-btn" id="upgradeBtn" disabled>
-      <span>Усилить двигатель (+1)</span>
-      <span id="upgradeCost">15 ⭐</span>
-    </button>
+  <button class="open-btn" id="openCaseBtn">Открыть кейс — 100 $</button>
+
+  <div class="inventory-header">
+    <span>Инвентарь (нажми, чтобы продать):</span>
+    <button class="sell-all-btn" id="sellAllBtn">Продать всё</button>
+  </div>
+
+  <div class="inventory-grid" id="inventoryGrid"></div>
+
+  <div class="modal-overlay" id="winModal">
+    <div class="modal-card" id="modalCard">
+      <div style="font-size: 12px; color: #9aa5b8; text-transform: uppercase;">Ваш дроп</div>
+      <div class="modal-emoji" id="modalEmoji">🔫</div>
+      <div class="modal-title" id="modalTitle">AK-47 | Азимов</div>
+      <div class="modal-rarity" id="modalRarity">Тайное</div>
+      <div class="modal-actions">
+        <button class="modal-btn btn-keep" id="keepBtn">В инвентарь</button>
+        <button class="modal-btn btn-sell" id="sellDropBtn">Продать за 500$</button>
+      </div>
+    </div>
   </div>
 
   <script>
-    // 1. Инициализация Telegram WebApp
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand(); // Разворачиваем на весь экран
-
-    // Подставляем имя пользователя из профиля Telegram
-    const user = tg.initDataUnsafe?.user;
-    if (user) {
-      document.getElementById('playerName').textContent = `Пилот: ${user.first_name}`;
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      try {
+        tg.ready();
+        tg.expand();
+        const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
+        if (user && user.first_name) {
+          document.getElementById('playerName').textContent = user.first_name;
+        }
+      } catch (e) {}
     }
 
-    // 2. Игровые переменные
-    let score = 0;
-    let power = 1;
-    let upgradeCost = 15;
+    const ITEMS = [
+      { name: 'P250 | Песчаная буря', emoji: '🔫', price: 25, rarity: 'Армейское', color: '#4b69ff', weight: 45 },
+      { name: 'MP9 | Утечка отходов', emoji: '🧪', price: 40, rarity: 'Армейское', color: '#4b69ff', weight: 35 },
+      { name: 'Glock-18 | Водяной', emoji: '💧', price: 110, rarity: 'Запрещённое', color: '#8847ff', weight: 20 },
+      { name: 'USP-S | Извилины', emoji: '🐍', price: 150, rarity: 'Запрещённое', color: '#8847ff', weight: 15 },
+      { name: 'M4A1-S | Поток инф.', emoji: '🤍', price: 380, rarity: 'Засекреченное', color: '#d32ce6', weight: 8 },
+      { name: 'AWP | Скоростной зверь', emoji: '🐉', price: 650, rarity: 'Тайное', color: '#eb4b4b', weight: 4 },
+      { name: 'AK-47 | Огненный змей', emoji: '🔥', price: 900, rarity: 'Тайное', color: '#eb4b4b', weight: 2.5 },
+      { name: '★ Керамбит | Градиент', emoji: '🗡️', price: 3500, rarity: 'Нож (Редкий)', color: '#ffd700', weight: 1 }
+    ];
 
-    const scoreEl = document.getElementById('score');
-    const perClickEl = document.getElementById('perClickLabel');
-    const upgradeBtn = document.getElementById('upgradeBtn');
-    const upgradeCostEl = document.getElementById('upgradeCost');
-    const coinBtn = document.getElementById('coinBtn');
-    const tapArea = document.getElementById('tapArea');
+    const CASE_PRICE = 100;
+    const CARD_WIDTH = 110;
+    const CARD_GAP = 8;
+    const STEP = CARD_WIDTH + CARD_GAP;
+    const WIN_INDEX = 45;
+    const TOTAL_CARDS = 55;
 
-    // 3. Загрузка сохранения из облака Telegram
-    if (tg.CloudStorage) {
-      tg.CloudStorage.getItems(['score', 'power', 'upgradeCost'], (err, values) => {
-        if (!err && values) {
-          if (values.score) score = parseInt(values.score, 10);
-          if (values.power) power = parseInt(values.power, 10);
-          if (values.upgradeCost) upgradeCost = parseInt(values.upgradeCost, 10);
-          updateUI();
+    let balance = 500;
+    let inventory = [];
+    let isSpinning = false;
+    let currentDrop = null;
+
+    const balanceEl = document.getElementById('balance');
+    const trackEl = document.getElementById('track');
+    const openBtn = document.getElementById('openCaseBtn');
+    const invGrid = document.getElementById('inventoryGrid');
+    const winModal = document.getElementById('winModal');
+
+    function haptic(type) {
+      try {
+        if (!tg || !tg.HapticFeedback) return;
+        if (type === 'tick') tg.HapticFeedback.selectionChanged();
+        if (type === 'win') tg.HapticFeedback.notificationOccurred('success');
+        if (type === 'click') tg.HapticFeedback.impactOccurred('medium');
+      } catch (e) {}
+    }
+
+    function saveData() {
+      const dataStr = JSON.stringify({ balance: balance, inventory: inventory });
+      try { localStorage.setItem('cs2_case_save', dataStr); } catch (e) {}
+      try {
+        if (tg && tg.CloudStorage) {
+          tg.CloudStorage.setItem('cs2_case_save', dataStr);
         }
+      } catch (e) {}
+    }
+
+    function loadData() {
+      try {
+        const local = localStorage.getItem('cs2_case_save');
+        if (local) {
+          const parsed = JSON.parse(local);
+          if (typeof parsed.balance === 'number') balance = parsed.balance;
+          if (Array.isArray(parsed.inventory)) inventory = parsed.inventory;
+          renderUI();
+        }
+      } catch (e) {}
+
+      try {
+        if (tg && tg.CloudStorage) {
+          tg.CloudStorage.getItem('cs2_case_save', function(err, val) {
+            if (!err && val) {
+              try {
+                const parsed = JSON.parse(val);
+                if (typeof parsed.balance === 'number') balance = parsed.balance;
+                if (Array.isArray(parsed.inventory)) inventory = parsed.inventory;
+                renderUI();
+              } catch (e) {}
+            }
+          });
+        }
+      } catch (e) {}
+    }
+
+    function getRandomItem() {
+      const totalWeight = ITEMS.reduce((sum, item) => sum + item.weight, 0);
+      let rnd = Math.random() * totalWeight;
+      for (const item of ITEMS) {
+        if (rnd < item.weight) return item;
+        rnd -= item.weight;
+      }
+      return ITEMS[0];
+    }
+
+    function buildTrack(winItem) {
+      trackEl.style.transition = 'none';
+      trackEl.style.transform = 'translate3d(0px, 0px, 0px)';
+      trackEl.innerHTML = '';
+
+      for (let i = 0; i < TOTAL_CARDS; i++) {
+        const item = (i === WIN_INDEX && winItem) ? winItem : getRandomItem();
+        const card = document.createElement('div');
+        card.className = 'item-card';
+        card.style.borderBottomColor = item.color;
+        card.innerHTML = '<div class="item-emoji">' + item.emoji + '</div>' +
+                         '<div class="item-name">' + item.name + '</div>' +
+                         '<div class="item-price">' + item.price + ' $</div>';
+        trackEl.appendChild(card);
+      }
+    }
+
+    function renderUI() {
+      balanceEl.textContent = balance;
+      openBtn.disabled = isSpinning || balance < CASE_PRICE;
+
+      invGrid.innerHTML = '';
+      inventory.forEach(function(item, index) {
+        const div = document.createElement('div');
+        div.className = 'inv-item';
+        div.style.borderBottomColor = item.color;
+        div.innerHTML = '<div style="font-size: 28px;">' + item.emoji + '</div>' +
+                        '<div style="font-size: 10px; text-align: center; margin: 4px 0; color: #e2e8f0;">' + item.name + '</div>' +
+                        '<div style="font-size: 11px; font-weight: bold; color: #10b981;">+' + item.price + ' $</div>';
+        div.onclick = function() {
+          haptic('click');
+          balance += item.price;
+          inventory.splice(index, 1);
+          saveData();
+          renderUI();
+        };
+        invGrid.appendChild(div);
       });
     }
 
-    // Функция сохранения прогресса
-    function saveGame() {
-      if (tg.CloudStorage) {
-        tg.CloudStorage.setItem('score', score.toString());
-        tg.CloudStorage.setItem('power', power.toString());
-        tg.CloudStorage.setItem('upgradeCost', upgradeCost.toString());
-      }
-    }
+    openBtn.addEventListener('click', function() {
+      if (isSpinning || balance < CASE_PRICE) return;
 
-    // Обновление интерфейса
-    function updateUI() {
-      scoreEl.textContent = score.toLocaleString('ru-RU');
-      perClickEl.textContent = `+${power} за нажатие`;
-      upgradeCostEl.textContent = `${upgradeCost} ⭐`;
-      upgradeBtn.disabled = score < upgradeCost;
-    }
+      isSpinning = true;
+      balance -= CASE_PRICE;
+      renderUI();
+      saveData();
+      haptic('click');
 
-    // 4. Обработка нажатия на монету
-    coinBtn.addEventListener('pointerdown', (e) => {
-      score += power;
-      updateUI();
-      saveGame();
+      const winItem = getRandomItem();
+      currentDrop = winItem;
+      buildTrack(winItem);
 
-      // Лёгкая вибрация телефона при каждом тапе
-      if (tg.HapticFeedback) {
-        tg.HapticFeedback.impactOccurred('light');
-      }
+      void trackEl.offsetWidth;
 
-      // Анимация вылетающего числа "+1"
-      const plus = document.createElement('div');
-      plus.className = 'floating-plus';
-      plus.textContent = `+${power}`;
-      
-      const rect = tapArea.getBoundingClientRect();
-      plus.style.left = `${e.clientX - rect.left - 15}px`;
-      plus.style.top = `${e.clientY - rect.top - 20}px`;
-      
-      tapArea.appendChild(plus);
-      setTimeout(() => plus.remove(), 700);
-    });
+      const randomOffset = Math.floor(Math.random() * 70) - 35;
+      const targetX = -(WIN_INDEX * STEP + (CARD_WIDTH / 2) + randomOffset);
+      const duration = 4500;
+      const startTime = performance.now();
+      let lastTickIndex = 0;
 
-    // 5. Покупка улучшения
-    upgradeBtn.addEventListener('click', () => {
-      if (score >= upgradeCost) {
-        score -= upgradeCost;
-        power += 1;
-        upgradeCost = Math.round(upgradeCost * 1.6);
-        
-        // Вибрация успешного действия
-        if (tg.HapticFeedback) {
-          tg.HapticFeedback.notificationOccurred('success');
+      function animateSpin(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(elapsed / duration, 1);
+        const easeOut = 1 - Math.pow(1 - t, 4);
+        const currentX = targetX * easeOut;
+
+        trackEl.style.transform = 'translate3d(' + currentX + 'px, 0px, 0px)';
+
+        const currentIndex = Math.floor(Math.abs(currentX) / STEP);
+        if (currentIndex > lastTickIndex) {
+          lastTickIndex = currentIndex;
+          haptic('tick');
         }
-        
-        updateUI();
-        saveGame();
+
+        if (t < 1) {
+          requestAnimationFrame(animateSpin);
+        } else {
+          isSpinning = false;
+          haptic('win');
+          showWinModal(winItem);
+          renderUI();
+        }
       }
+
+      requestAnimationFrame(animateSpin);
     });
 
-    updateUI();
+    function showWinModal(item) {
+      document.getElementById('modalCard').style.borderTopColor = item.color;
+      document.getElementById('modalEmoji').textContent = item.emoji;
+      document.getElementById('modalTitle').textContent = item.name;
+      const rarityEl = document.getElementById('modalRarity');
+      rarityEl.textContent = item.rarity;
+      rarityEl.style.color = item.color;
+      document.getElementById('sellDropBtn').textContent = 'Продать за ' + item.price + '$';
+      winModal.style.display = 'flex';
+    }
+
+    document.getElementById('keepBtn').onclick = function() {
+      if (!currentDrop) return;
+      haptic('click');
+      inventory.unshift(currentDrop);
+      currentDrop = null;
+      winModal.style.display = 'none';
+      saveData();
+      renderUI();
+    };
+
+    document.getElementById('sellDropBtn').onclick = function() {
+      if (!currentDrop) return;
+      haptic('click');
+      balance += currentDrop.price;
+      currentDrop = null;
+      winModal.style.display = 'none';
+      saveData();
+      renderUI();
+    };
+
+    document.getElementById('sellAllBtn').onclick = function() {
+      if (inventory.length === 0) return;
+      haptic('click');
+      const total = inventory.reduce((sum, item) => sum + item.price, 0);
+      balance += total;
+      inventory = [];
+      saveData();
+      renderUI();
+    };
+
+    document.getElementById('freeMoneyBtn').onclick = function() {
+      haptic('click');
+      balance += 200;
+      saveData();
+      renderUI();
+    };
+
+    buildTrack(null);
+    loadData();
+    renderUI();
   </script>
 </body>
 </html>
